@@ -412,14 +412,41 @@
 
   function renderCycleDots() {
     const total = store.settings.sessionsBeforeLongBreak;
-    cycleDotsEl.innerHTML = '';
-    for (let i = 0; i < total; i += 1) {
-      const dot = document.createElement('span');
-      dot.className = 'cycle-dot';
-      if (i < cycleCount) {
-        dot.classList.add('is-filled');
+
+    if (cycleDotsEl.childElementCount !== total) {
+      cycleDotsEl.innerHTML = '';
+      for (let i = 0; i < total; i += 1) {
+        const dot = document.createElement('span');
+        dot.className = 'cycle-dot';
+        if (i < cycleCount) {
+          dot.classList.add('is-filled');
+        }
+        cycleDotsEl.appendChild(dot);
       }
-      cycleDotsEl.appendChild(dot);
+      return;
+    }
+
+    const canAnimate = !document.hidden && !prefersReducedMotion();
+    const dots = cycleDotsEl.children;
+    for (let i = 0; i < total; i += 1) {
+      const dot = dots[i];
+      const wasFilled = dot.classList.contains('is-filled');
+      const shouldFill = i < cycleCount;
+
+      dot.classList.toggle('is-filled', shouldFill);
+
+      if (!wasFilled && shouldFill && canAnimate) {
+        dot.classList.remove('is-just-filled');
+        void dot.offsetWidth;
+        dot.classList.add('is-just-filled');
+        dot.addEventListener(
+          'animationend',
+          () => dot.classList.remove('is-just-filled'),
+          { once: true }
+        );
+      } else if (!shouldFill) {
+        dot.classList.remove('is-just-filled');
+      }
     }
   }
 

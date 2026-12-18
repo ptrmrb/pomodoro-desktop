@@ -814,12 +814,22 @@ html[data-theme="light"] .ring-glow-stop-inner {
   height: 7px;
   border-radius: 50%;
   background-color: var(--ring-track);
-  transition: background-color 0.35s ease, transform 0.25s ease;
+  box-shadow: 0 0 0 0 transparent;
+  transform: scale(1);
+  transition:
+    background-color 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.42s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .cycle-dot.is-filled {
   background-color: var(--accent);
-  transform: scale(1.1);
+  transform: scale(1.14);
+  box-shadow: 0 0 0 2.5px var(--accent-soft);
+}
+
+.cycle-dot.is-just-filled {
+  animation: cycle-dot-pop 0.52s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* ==========================================================================
@@ -1530,6 +1540,21 @@ html[data-theme="light"] .ring-glow-stop-inner {
   100% {
     opacity: 1;
     transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes cycle-dot-pop {
+  0% {
+    transform: scale(0.85);
+    box-shadow: 0 0 0 0 var(--accent-soft);
+  }
+  45% {
+    transform: scale(1.42);
+    box-shadow: 0 0 0 5px var(--accent-soft);
+  }
+  100% {
+    transform: scale(1.14);
+    box-shadow: 0 0 0 2.5px var(--accent-soft);
   }
 }
 
