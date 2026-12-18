@@ -1,19 +1,14 @@
 # Pomodoro Desktop
 
-Timer Pomodoro desktop minimalista realizzato con Electron.
+## Installazione e dispositivi compatibili
 
-La modalità compatta (Mini-timer) si attiva con il pulsante dedicato nella barra superiore;
-mostra solo l'anello con il countdown e mantiene la finestra sempre in primo piano.
-Usa il pulsante nell'angolo dell'anello o Esc per tornare alla finestra completa e disattivare il primo piano.
+L'applicazione è compatibile con **macOS**, **Windows** e **Linux** (tramite Electron).
 
-## Requisiti
-
-Su qualsiasi PC (macOS, Windows o Linux) su cui vuoi avviare l'applicazione servono:
+### Requisiti
 - [Git](https://git-scm.com/)
 - [Node.js](https://nodejs.org/) (versione LTS consigliata, include `npm`)
 
-## Come scaricare e avviare su un altro PC
-
+### Download e avvio
 ```bash
 git clone https://github.com/ptrmrb/pomodoro-desktop.git
 cd pomodoro-desktop
@@ -21,11 +16,26 @@ npm install
 npm start
 ```
 
-## Aggiornare l'applicazione
-
-Se apporti modifiche da un altro PC e le carichi su GitHub, puoi scaricarle in locale con:
-
+### Aggiornamento
+Per scaricare le ultime modifiche dal repository:
 ```bash
 git pull
 npm install
 ```
+
+---
+
+## Descrizione
+
+**Pomodoro Desktop** è un timer Pomodoro minimalista realizzato con Electron. Presenta un'interfaccia pulita con finestra senza barra del titolo (*frameless*), trascinabile tenendo premuto in qualsiasi punto al di fuori dei pulsanti e dei controlli attivi.
+
+---
+
+## Funzionalità
+
+- **Timer circolare e modalità**: supporto per *Focus*, *Pausa breve* e *Pausa lunga*, con indicatori visivi dei cicli completati e controllo rapido da tastiera (`Spazio` per avviare/mettere in pausa).
+- **Preset di concentrazione**: selettore rapido con profili predefiniti (*Classico 25/5*, *Studio 50/10*, *Deep Work 90/20*) e possibilità di creare, salvare ed eliminare preset personalizzati.
+- **Nascondi nella barra dei menu (Tray)**: tramite il pulsante con l'icona dell'occhio in alto a destra (o `Cmd+W` su macOS), la finestra si nasconde lasciando il timer attivo nella barra dei menu.
+- **Statistiche settimanali**: pannello dedicato agli ultimi 7 giorni con totale ore/minuti, media giornaliera, streak, giorno migliore e grafico, oltre al contatore *Focus oggi* sempre visibile nel footer.
+- **Personalizzazione e audio**: durate configurabili, passaggio automatico alla modalità successiva, notifiche di sistema e 3 suonerie integrate (*Campanello dolce*, *Accordo caldo*, *Triplo ping*) con regolazione del volume e anteprima.
+- **Tema scuro e chiaro**: cambio istantaneo tra tema scuro e tema chiaro con salvataggio automatico delle preferenze.
