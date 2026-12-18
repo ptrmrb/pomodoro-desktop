@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="it" data-theme="dark" data-mode="focus">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:;"
+  />
+  <title>25:00 • Focus — Pomodoro</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Illuminazione radiale decorativa sullo sfondo (avvio, pausa e reset) -->
+  <div id="start-glow" class="start-glow" aria-hidden="true"></div>
+
+  <div class="app">
+    <!-- Barra superiore: selezione rapida preset, statistiche, tema e impostazioni -->
+    <header class="top-bar">
+      <div id="preset-picker" class="preset-picker">
+        <button
+          id="preset-trigger"
+          class="preset-trigger"
+          type="button"
+          aria-haspopup="listbox"
+          aria-expanded="false"
+          aria-controls="preset-menu"
+          title="Seleziona modalità di concentrazione"
+        >
+          <span class="preset-trigger-main">
+            <span class="preset-trigger-dot" aria-hidden="true"></span>
+            <span id="preset-current-label" class="preset-trigger-label">Classico 25/5</span>
+          </span>
+          <svg
+            class="preset-chevron"
+            viewBox="0 0 24 24"
+            width="15"
+            height="15"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+        </button>
+
+        <div
+          id="preset-menu"
+          class="preset-menu"
+          role="listbox"
+          aria-label="Modalità di concentrazione disponibili"
+          aria-hidden="true"
+        ></div>
+      </div>
+
+      <div class="top-actions">
+        <button id="btn-stats" class="icon-btn" type="button" aria-label="Statistiche settimanali" title="Statistiche settimanali">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="6" y1="20" x2="6" y2="14"></line>
+            <line x1="12" y1="20" x2="12" y2="4"></line>
+            <line x1="18" y1="20" x2="18" y2="10"></line>
+          </svg>
+        </button>
+
+        <button id="btn-theme" class="icon-btn" type="button" aria-label="Cambia tema" title="Cambia tema">
+          <!-- Icona Sole (mostrata in tema scuro) -->
+          <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <!-- Icona Luna (mostrata in tema chiaro) -->
+          <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+
+        <button id="btn-settings" class="icon-btn" type="button" aria-label="Apri impostazioni" title="Impostazioni">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Selettore modalita -->
+    <nav class="mode-switcher" aria-label="Modalita timer">
+      <button class="mode-btn is-active" type="button" data-mode="focus">Focus</button>
+      <button class="mode-btn" type="button" data-mode="shortBreak">Pausa breve</button>
+      <button class="mode-btn" type="button" data-mode="longBreak">Pausa lunga</button>
+    </nav>
+
+    <!-- Timer circolare principale -->
+    <main class="timer-stage">
+      <div id="timer-container" class="timer-container">
+        <svg class="timer-ring" viewBox="0 0 260 260" aria-hidden="true">
+          <defs>
+            <radialGradient
+              id="ring-tick-gradient"
+              gradientUnits="userSpaceOnUse"
+              cx="130"
+              cy="130"
+              r="124.5"
+            >
+              <stop offset="81%" class="ring-tick-stop-inner" />
+              <stop offset="90%" class="ring-tick-stop-mid" />
+              <stop offset="100%" class="ring-tick-stop-outer" />
+            </radialGradient>
+            <radialGradient
+              id="ring-inner-glow"
+              gradientUnits="userSpaceOnUse"
+              cx="130"
+              cy="130"
+              r="122"
+            >
+              <stop offset="64%" class="ring-glow-stop-center" />
+              <stop offset="84%" class="ring-glow-stop-inner" />
+              <stop offset="100%" class="ring-glow-stop-outer" />
+            </radialGradient>
+          </defs>
+          <circle
+            id="ring-inner-glow-circle"
+            class="timer-ring-glow"
+            cx="130"
+            cy="130"
+            r="122"
+            fill="url(#ring-inner-glow)"
+          ></circle>
+          <g id="ring-ticks-track" class="timer-ring-track-group"></g>
+          <g id="ring-ticks-active" class="timer-ring-active"></g>
+        </svg>
+
+        <div class="timer-readout">
+          <span id="mode-label" class="mode-label">Focus</span>
+          <div id="time-display" class="time-display" role="timer" aria-live="off">25:00</div>
+          <div id="cycle-dots" class="cycle-dots" title="Sessioni completate nel ciclo corrente"></div>
+        </div>
+      </div>
+
+      <!-- Controlli principali -->
+      <div class="controls">
+        <button id="btn-reset" class="control-btn control-secondary" type="button" aria-label="Reset timer" title="Reset">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+            <path d="M3 3v5h5"></path>
+          </svg>
+        </button>
+
+        <button id="btn-toggle" class="control-btn control-primary" type="button">
+          <svg id="toggle-icon-play" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+            <path d="M8 5.14v13.72a1 1 0 0 0 1.53.85l10.56-6.86a1 1 0 0 0 0-1.7L9.53 4.29A1 1 0 0 0 8 5.14z"></path>
+          </svg>
+          <svg id="toggle-icon-pause" class="is-hidden" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+            <rect x="6" y="4" width="4" height="16" rx="1"></rect>
+            <rect x="14" y="4" width="4" height="16" rx="1"></rect>
+          </svg>
+          <span id="toggle-label">Avvia</span>
+        </button>
+
+        <button id="btn-skip" class="control-btn control-secondary" type="button" aria-label="Salta sessione" title="Salta">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="5 4 15 12 5 20 5 4"></polygon>
+            <line x1="19" y1="5" x2="19" y2="19"></line>
+          </svg>
+        </button>
+      </div>
+    </main>
+
+    <!-- Footer discreto con ore:minuti di concentrazione oggi e scorciatoia -->
+    <footer class="footer">
+      <div class="daily-counter">
+        <span>Focus oggi:</span>
+        <strong id="today-focus">00:00</strong>
+      </div>
+      <div class="shortcut-hint">
+        <kbd>Spazio</kbd> avvia / pausa
+      </div>
+    </footer>
+  </div>
+
+  <!-- Pagina Statistiche settimanali (ultimi 7 giorni) -->
+  <section id="stats-overlay" class="modal-overlay" aria-hidden="true">
+    <div class="modal-panel stats-panel" role="dialog" aria-modal="true" aria-labelledby="stats-title">
+      <header class="modal-header">
+        <div class="modal-header-title">
+          <h2 id="stats-title">Statistiche settimanali</h2>
+          <span class="modal-subtitle">Ultimi 7 giorni (ore : minuti)</span>
+        </div>
+        <button id="btn-close-stats" class="icon-btn" type="button" aria-label="Chiudi statistiche">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </header>
+
+      <div class="modal-body stats-body">
+        <div class="stats-summary">
+          <div class="stat-card">
+            <span class="stat-label">Totale 7 giorni</span>
+            <strong id="stats-week-total" class="stat-value">00:00</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Media giornaliera</span>
+            <strong id="stats-week-avg" class="stat-value">00:00</strong>
+          </div>
+        </div>
+
+        <div class="chart-card">
+          <div id="weekly-chart" class="weekly-chart" aria-label="Grafico ore e minuti di concentrazione negli ultimi 7 giorni"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Pannello impostazioni sovrapposto con transizione fade/scale -->
+  <section id="settings-overlay" class="modal-overlay" aria-hidden="true">
+    <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <header class="modal-header">
+        <h2 id="settings-title">Impostazioni</h2>
+        <button id="btn-close-settings" class="icon-btn" type="button" aria-label="Chiudi impostazioni">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </header>
+
+      <div class="modal-body">
+        <!-- Durate in minuti -->
+        <div class="settings-group">
+          <h3>Durate (minuti)</h3>
+          <div class="durations-grid">
+            <label class="field">
+              <span>Focus</span>
+              <input id="input-focus" type="number" min="1" max="180" step="1" />
+            </label>
+            <label class="field">
+              <span>Pausa breve</span>
+              <input id="input-short" type="number" min="1" max="60" step="1" />
+            </label>
+            <label class="field">
+              <span>Pausa lunga</span>
+              <input id="input-long" type="number" min="1" max="90" step="1" />
+            </label>
+          </div>
+
+          <label class="field-inline">
+            <span>Sessioni Focus prima della pausa lunga</span>
+            <input id="input-sessions" type="number" min="1" max="12" step="1" />
+          </label>
+        </div>
+
+        <!-- Opzioni di comportamento -->
+        <div class="settings-group">
+          <h3>Comportamento</h3>
+          <label class="toggle-row">
+            <span>Passaggio automatico alla modalità successiva</span>
+            <input id="input-autostart" type="checkbox" class="toggle-input" />
+            <span class="toggle-track" aria-hidden="true"></span>
+          </label>
+
+          <label class="toggle-row">
+            <span>Suono a fine sessione</span>
+            <input id="input-sound" type="checkbox" class="toggle-input" />
+            <span class="toggle-track" aria-hidden="true"></span>
+          </label>
+
+          <label class="toggle-row">
+            <span>Tema scuro</span>
+            <input id="input-darkmode" type="checkbox" class="toggle-input" />
+            <span class="toggle-track" aria-hidden="true"></span>
+          </label>
+        </div>
+
+        <!-- Gestione preset personalizzati -->
+        <div class="settings-group">
+          <h3>Preset personalizzati</h3>
+          <form id="preset-form" class="preset-form">
+            <input
+              id="input-preset-name"
+              type="text"
+              maxlength="40"
+              placeholder="Es. Studio 50/10"
+              aria-label="Nome nuovo preset"
+            />
+            <button id="btn-save-preset" type="submit" class="btn-small">Salva attuali</button>
+          </form>
+          <p id="settings-feedback" class="settings-feedback" aria-live="polite"></p>
+          <ul id="preset-list" class="preset-list"></ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script src="renderer.js"></script>
+</body>
+</html>
