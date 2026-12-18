@@ -1444,9 +1444,11 @@
     btnCompact.setAttribute('aria-pressed', String(enabled));
     btnCompact.setAttribute(
       'aria-label',
-      enabled ? 'Esci dalla modalità compatta' : 'Attiva modalità compatta'
+      enabled ? 'Esci da Mini-timer e primo piano' : 'Attiva Mini-timer sempre in primo piano'
     );
-    btnCompact.title = enabled ? 'Esci dalla modalità compatta' : 'Mini-timer';
+    btnCompact.title = enabled
+      ? 'Esci da Mini-timer e primo piano'
+      : 'Mini-timer (sempre in primo piano)';
     window.pomodoroAPI.setCompactMode(enabled);
   }
 

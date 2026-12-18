@@ -446,6 +446,8 @@ function createWindow(showOnReady = true) {
 
   mainWindow.on('closed', () => {
     mainWindow = null;
+    isCompactWindow = false;
+    compactWindowBounds = null;
     if (process.platform === 'darwin' && !isQuitting) {
       createTray();
       setDockVisibility(false);
@@ -488,7 +490,9 @@ if (!gotTheLock) {
           height: 350
         });
         mainWindow.setResizable(false);
+        mainWindow.setAlwaysOnTop(true, 'floating');
       } else {
+        mainWindow.setAlwaysOnTop(false);
         mainWindow.setResizable(true);
         mainWindow.setMinimumSize(380, 580);
         mainWindow.setMaximumSize(520, 720);
