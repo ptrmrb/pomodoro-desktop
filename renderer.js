@@ -60,6 +60,8 @@
   const btnCloseStats = document.getElementById('btn-close-stats');
   const statsWeekTotalEl = document.getElementById('stats-week-total');
   const statsWeekAvgEl = document.getElementById('stats-week-avg');
+  const statsStreakEl = document.getElementById('stats-streak');
+  const statsBestDayEl = document.getElementById('stats-best-day');
   const weeklyChartEl = document.getElementById('weekly-chart');
 
   const settingsOverlay = document.getElementById('settings-overlay');
@@ -421,17 +423,67 @@
     return days;
   }
 
+  function hasFocusOnDate(date) {
+    const seconds = (store.history && store.history[formatDateKey(date)]) || 0;
+    return Math.floor(seconds / 60) > 0;
+  }
+
+  function calculateStreak() {
+    const anchor = new Date();
+    anchor.setHours(12, 0, 0, 0);
+
+    let startOffset = -1;
+    if (hasFocusOnDate(anchor)) {
+      startOffset = 0;
+    } else {
+      const yesterday = new Date(anchor);
+      yesterday.setDate(anchor.getDate() - 1);
+      if (hasFocusOnDate(yesterday)) {
+        startOffset = 1;
+      }
+    }
+
+    if (startOffset === -1) return 0;
+
+    let streak = 0;
+    for (let offset = startOffset; offset < 365; offset += 1) {
+      const d = new Date(anchor);
+      d.setDate(anchor.getDate() - offset);
+      if (!hasFocusOnDate(d)) break;
+      streak += 1;
+    }
+
+    return streak;
+  }
+
+  function findBestDay(days) {
+    let bestDay = null;
+    days.forEach((day) => {
+      if (Math.floor(day.seconds / 60) <= 0) return;
+      if (!bestDay || day.seconds >= bestDay.seconds) {
+        bestDay = day;
+      }
+    });
+    return bestDay;
+  }
+
   function renderWeeklyStats() {
     const days = buildLast7DaysData();
     const totalSeconds = days.reduce((acc, item) => acc + item.seconds, 0);
     const avgSeconds = Math.round(totalSeconds / 7);
     const maxSeconds = Math.max(...days.map((item) => item.seconds), 0);
+    const streak = calculateStreak();
+    const bestDay = findBestDay(days);
 
     // Scala verticale minima di 1 ora per evitare barre sproporzionate con pochi minuti
     const scaleMax = Math.max(maxSeconds, 3600);
 
     statsWeekTotalEl.textContent = formatHoursMinutes(totalSeconds);
     statsWeekAvgEl.textContent = formatHoursMinutes(avgSeconds);
+    statsStreakEl.textContent = streak === 1 ? '1 giorno' : `${streak} giorni`;
+    statsBestDayEl.textContent = bestDay
+      ? `${bestDay.isToday ? 'Oggi' : bestDay.weekday} · ${formatHoursMinutes(bestDay.seconds)}`
+      : '—';
 
     weeklyChartEl.innerHTML = '';
 

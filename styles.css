@@ -1023,11 +1023,12 @@ html[data-theme="light"] .ring-glow-stop-inner {
 }
 
 .stat-value {
-  font-size: 22px;
+  font-size: 20px;
   font-weight: 600;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
   color: var(--text-primary);
+  line-height: 1.2;
 }
 
 .chart-card {
