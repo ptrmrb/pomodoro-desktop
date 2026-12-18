@@ -72,7 +72,11 @@
   const inputSessions = document.getElementById('input-sessions');
   const inputAutoStart = document.getElementById('input-autostart');
   const inputSound = document.getElementById('input-sound');
-  const inputDarkMode = document.getElementById('input-darkmode');
+  const soundOptionsEl = document.getElementById('sound-options');
+  const inputSoundType = document.getElementById('input-sound-type');
+  const btnPreviewSound = document.getElementById('btn-preview-sound');
+  const inputSoundVolume = document.getElementById('input-sound-volume');
+  const soundVolumeValueEl = document.getElementById('sound-volume-value');
   const presetForm = document.getElementById('preset-form');
   const inputPresetName = document.getElementById('input-preset-name');
   const settingsFeedback = document.getElementById('settings-feedback');
@@ -220,26 +224,44 @@
     }
   }
 
-  function playCompletionChime() {
-    if (!store.settings.soundEnabled) return;
+  const SOUND_PRESETS = {
+    chime: [
+      { freq: 523.25, start: 0, duration: 0.45, type: 'sine', weight: 1 },
+      { freq: 783.99, start: 0.16, duration: 0.65, type: 'sine', weight: 1 }
+    ],
+    chord: [
+      { freq: 440.0, start: 0, duration: 0.72, type: 'triangle', weight: 0.68 },
+      { freq: 554.37, start: 0.06, duration: 0.76, type: 'sine', weight: 0.78 },
+      { freq: 659.25, start: 0.12, duration: 0.85, type: 'sine', weight: 0.82 }
+    ],
+    triple: [
+      { freq: 880.0, start: 0, duration: 0.22, type: 'sine', weight: 0.85 },
+      { freq: 880.0, start: 0.16, duration: 0.22, type: 'sine', weight: 0.85 },
+      { freq: 1046.5, start: 0.32, duration: 0.45, type: 'sine', weight: 0.95 }
+    ]
+  };
+
+  function playSound(soundType, volumePercent) {
+    const safeVolume = Math.max(0, Math.min(100, Number(volumePercent) || 0));
+    if (safeVolume <= 0) return;
+
     ensureAudioContext();
     if (!audioCtx) return;
 
     const now = audioCtx.currentTime;
-    const notes = [
-      { freq: 523.25, start: 0, duration: 0.45 },
-      { freq: 783.99, start: 0.16, duration: 0.65 }
-    ];
+    const baseGain = (safeVolume / 100) * 0.16;
+    const notes = SOUND_PRESETS[soundType] || SOUND_PRESETS.chime;
 
-    notes.forEach(({ freq, start, duration }) => {
+    notes.forEach(({ freq, start, duration, type = 'sine', weight = 1 }) => {
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
+      const peak = Math.max(0.001, baseGain * weight);
 
-      osc.type = 'sine';
+      osc.type = type;
       osc.frequency.setValueAtTime(freq, now + start);
 
       gain.gain.setValueAtTime(0.0001, now + start);
-      gain.gain.linearRampToValueAtTime(0.11, now + start + 0.02);
+      gain.gain.linearRampToValueAtTime(peak, now + start + 0.02);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + start + duration);
 
       osc.connect(gain);
@@ -248,6 +270,17 @@
       osc.start(now + start);
       osc.stop(now + start + duration + 0.05);
     });
+  }
+
+  function playCompletionChime() {
+    if (!store.settings.soundEnabled) return;
+    playSound(store.settings.soundType, store.settings.soundVolume);
+  }
+
+  function previewSelectedSound() {
+    const type = inputSoundType ? inputSoundType.value : store.settings.soundType;
+    const volume = inputSoundVolume ? Number(inputSoundVolume.value) : store.settings.soundVolume;
+    playSound(type, volume);
   }
 
   /* ========================================================================
@@ -557,7 +590,6 @@
 
   function applyTheme() {
     htmlEl.setAttribute('data-theme', store.settings.theme);
-    inputDarkMode.checked = store.settings.theme === 'dark';
   }
 
   function prefersReducedMotion() {
@@ -877,7 +909,19 @@
     inputSessions.value = String(store.settings.sessionsBeforeLongBreak);
     inputAutoStart.checked = store.settings.autoStart;
     inputSound.checked = store.settings.soundEnabled;
-    inputDarkMode.checked = store.settings.theme === 'dark';
+    if (inputSoundType) {
+      inputSoundType.value = store.settings.soundType || 'chime';
+    }
+    if (inputSoundVolume) {
+      const volume = Number.isFinite(store.settings.soundVolume) ? store.settings.soundVolume : 70;
+      inputSoundVolume.value = String(volume);
+      if (soundVolumeValueEl) {
+        soundVolumeValueEl.textContent = `${volume}%`;
+      }
+    }
+    if (soundOptionsEl) {
+      soundOptionsEl.classList.toggle('is-disabled', !store.settings.soundEnabled);
+    }
   }
 
   function triggerCompletionAnimation() {
@@ -1474,14 +1518,35 @@
 
     inputSound.addEventListener('change', async () => {
       store.settings.soundEnabled = inputSound.checked;
+      if (soundOptionsEl) {
+        soundOptionsEl.classList.toggle('is-disabled', !inputSound.checked);
+      }
       await persistStore();
     });
 
-    inputDarkMode.addEventListener('change', async () => {
-      store.settings.theme = inputDarkMode.checked ? 'dark' : 'light';
-      applyTheme();
-      await persistStore();
-    });
+    if (inputSoundType) {
+      inputSoundType.addEventListener('change', async () => {
+        store.settings.soundType = inputSoundType.value;
+        await persistStore();
+      });
+    }
+
+    if (inputSoundVolume) {
+      inputSoundVolume.addEventListener('input', () => {
+        if (soundVolumeValueEl) {
+          soundVolumeValueEl.textContent = `${inputSoundVolume.value}%`;
+        }
+      });
+
+      inputSoundVolume.addEventListener('change', async () => {
+        store.settings.soundVolume = Number(inputSoundVolume.value);
+        await persistStore();
+      });
+    }
+
+    if (btnPreviewSound) {
+      btnPreviewSound.addEventListener('click', previewSelectedSound);
+    }
 
     presetForm.addEventListener('submit', saveCustomPreset);
 

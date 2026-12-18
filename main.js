@@ -11,6 +11,8 @@ const MODE_LABELS = {
   longBreak: 'Pausa lunga'
 };
 
+const VALID_SOUND_TYPES = new Set(['chime', 'chord', 'triple']);
+
 // Stato predefinito usato al primo avvio o in caso di file danneggiato
 const DEFAULT_DATA = {
   settings: {
@@ -22,6 +24,8 @@ const DEFAULT_DATA = {
     sessionsBeforeLongBreak: 4,
     autoStart: true,
     soundEnabled: true,
+    soundType: 'chime',
+    soundVolume: 70,
     theme: 'dark'
   },
   presets: [
@@ -107,6 +111,10 @@ function sanitizeData(raw) {
     soundEnabled: typeof rawSettings.soundEnabled === 'boolean'
       ? rawSettings.soundEnabled
       : DEFAULT_DATA.settings.soundEnabled,
+    soundType: VALID_SOUND_TYPES.has(rawSettings.soundType)
+      ? rawSettings.soundType
+      : DEFAULT_DATA.settings.soundType,
+    soundVolume: clampInt(rawSettings.soundVolume, 0, 100, DEFAULT_DATA.settings.soundVolume),
     theme: rawSettings.theme === 'light' ? 'light' : 'dark'
   };
 

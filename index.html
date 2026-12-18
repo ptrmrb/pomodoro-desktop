@@ -277,11 +277,38 @@
             <span class="toggle-track" aria-hidden="true"></span>
           </label>
 
-          <label class="toggle-row">
-            <span>Tema scuro</span>
-            <input id="input-darkmode" type="checkbox" class="toggle-input" />
-            <span class="toggle-track" aria-hidden="true"></span>
-          </label>
+          <div id="sound-options" class="sound-options">
+            <label class="field-inline" for="input-sound-type">
+              <span>Suoneria</span>
+              <div class="sound-select-wrap">
+                <select id="input-sound-type" class="sound-select">
+                  <option value="chime">Campanello dolce</option>
+                  <option value="chord">Accordo caldo</option>
+                  <option value="triple">Triplo ping</option>
+                </select>
+                <button
+                  id="btn-preview-sound"
+                  class="btn-preview-sound"
+                  type="button"
+                  aria-label="Ascolta anteprima suoneria"
+                  title="Ascolta anteprima"
+                >
+                  <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true">
+                    <path d="M8 5.14v13.72a1 1 0 0 0 1.53.85l10.56-6.86a1 1 0 0 0 0-1.7L9.53 4.29A1 1 0 0 0 8 5.14z"></path>
+                  </svg>
+                  <span>Prova</span>
+                </button>
+              </div>
+            </label>
+
+            <label class="field-inline" for="input-sound-volume">
+              <span>Volume</span>
+              <div class="volume-control">
+                <input id="input-sound-volume" class="volume-slider" type="range" min="0" max="100" step="5" />
+                <span id="sound-volume-value" class="volume-value">70%</span>
+              </div>
+            </label>
+          </div>
         </div>
 
         <!-- Gestione preset personalizzati -->
