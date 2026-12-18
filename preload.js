@@ -5,7 +5,7 @@ contextBridge.exposeInMainWorld('pomodoroAPI', {
   loadData: () => ipcRenderer.invoke('store:load'),
   saveData: (data) => ipcRenderer.invoke('store:save', data),
   setWindowTitle: (title) => ipcRenderer.send('window:set-title', title),
-  setCompactMode: (enabled) => ipcRenderer.send('window:set-compact', enabled),
+  closeWindow: () => ipcRenderer.send('window:close'),
   sendNotification: (payload) => ipcRenderer.send('notify:send', payload),
   updateTrayState: (state) => ipcRenderer.send('tray:update-state', state),
   onTrayAction: (callback) => {

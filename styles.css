@@ -97,7 +97,23 @@ body {
   -webkit-font-smoothing: antialiased;
   user-select: none;
   overflow: hidden;
+  -webkit-app-region: drag;
   transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+/* Elementi funzionali e pannelli modali (solo quando aperti) esclusi dal trascinamento */
+.app button,
+.app input,
+.app select,
+.app textarea,
+.app a,
+.app label,
+.preset-picker,
+.top-actions,
+.mode-switcher,
+.controls,
+.modal-overlay.is-open {
+  -webkit-app-region: no-drag;
 }
 
 .sr-only {
@@ -216,6 +232,7 @@ html[data-theme="light"] .start-glow {
   min-width: 0;
   max-width: 212px;
   z-index: 30;
+  -webkit-app-region: no-drag;
 }
 
 .preset-trigger {
@@ -601,6 +618,7 @@ html[data-theme="light"] .start-glow {
   align-items: center;
   gap: 8px;
   flex-shrink: 0;
+  -webkit-app-region: no-drag;
 }
 
 .icon-btn {
@@ -685,10 +703,6 @@ html[data-theme="light"] .icon-sun {
   align-items: center;
   justify-content: center;
   gap: 28px;
-}
-
-.compact-exit {
-  display: none;
 }
 
 .timer-container {
@@ -1591,45 +1605,4 @@ html[data-theme="light"] .ring-glow-stop-inner {
     animation: none !important;
     transition: none !important;
   }
-}
-
-/* Mini-timer: conserva solo il countdown circolare e il comando per ripristinare. */
-html[data-compact="true"] .app {
-  justify-content: center;
-  padding: 10px;
-}
-
-html[data-compact="true"] .top-bar,
-html[data-compact="true"] .mode-switcher,
-html[data-compact="true"] .controls,
-html[data-compact="true"] .footer {
-  display: none;
-}
-
-html[data-compact="true"] .timer-stage {
-  position: relative;
-  flex: none;
-  gap: 0;
-}
-
-html[data-compact="true"] .mode-label,
-html[data-compact="true"] .cycle-dots {
-  display: none;
-}
-
-html[data-compact="true"] .compact-exit {
-  position: absolute;
-  top: -8px;
-  right: -8px;
-  z-index: 2;
-  display: inline-flex;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  opacity: 0.75;
-}
-
-html[data-compact="true"] .compact-exit:hover,
-html[data-compact="true"] .compact-exit:focus-visible {
-  opacity: 1;
 }

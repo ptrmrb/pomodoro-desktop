@@ -62,8 +62,6 @@ const DEFAULT_DATA = {
 let mainWindow = null;
 let tray = null;
 let isQuitting = false;
-let compactWindowBounds = null;
-let isCompactWindow = false;
 
 // Mantiene sempre aggiornato lo stato anche quando il Tray non esiste
 let trayState = {
@@ -398,11 +396,12 @@ function destroyTray() {
 function createWindow(showOnReady = true) {
   mainWindow = new BrowserWindow({
     width: 420,
-    height: 620,
+    height: 592,
     minWidth: 380,
-    minHeight: 580,
+    minHeight: 552,
     maxWidth: 520,
-    maxHeight: 720,
+    maxHeight: 692,
+    frame: false,
     show: false,
     title: '25:00 • Focus — Pomodoro',
     backgroundColor: '#131418',
@@ -446,8 +445,6 @@ function createWindow(showOnReady = true) {
 
   mainWindow.on('closed', () => {
     mainWindow = null;
-    isCompactWindow = false;
-    compactWindowBounds = null;
     if (process.platform === 'darwin' && !isQuitting) {
       createTray();
       setDockVisibility(false);
@@ -475,39 +472,15 @@ if (!gotTheLock) {
     ipcMain.handle('store:load', async () => loadData());
     ipcMain.handle('store:save', async (_event, payload) => saveData(payload));
 
-    ipcMain.on('window:set-compact', (_event, enabled) => {
-      if (!mainWindow || mainWindow.isDestroyed() || typeof enabled !== 'boolean') return;
-      if (enabled === isCompactWindow) return;
-
-      if (enabled) {
-        compactWindowBounds = mainWindow.getBounds();
-        mainWindow.setResizable(true);
-        mainWindow.setMinimumSize(320, 350);
-        mainWindow.setMaximumSize(320, 350);
-        mainWindow.setBounds({
-          ...compactWindowBounds,
-          width: 320,
-          height: 350
-        });
-        mainWindow.setResizable(false);
-        mainWindow.setAlwaysOnTop(true, 'floating');
-      } else {
-        mainWindow.setAlwaysOnTop(false);
-        mainWindow.setResizable(true);
-        mainWindow.setMinimumSize(380, 580);
-        mainWindow.setMaximumSize(520, 720);
-        if (compactWindowBounds) {
-          mainWindow.setBounds(compactWindowBounds);
-        }
-        compactWindowBounds = null;
-      }
-
-      isCompactWindow = enabled;
-    });
-
     ipcMain.on('window:set-title', (_event, title) => {
       if (mainWindow && !mainWindow.isDestroyed() && typeof title === 'string') {
         mainWindow.setTitle(title.slice(0, 120));
+      }
+    });
+
+    ipcMain.on('window:close', () => {
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.close();
       }
     });
 

@@ -35,8 +35,7 @@
   const btnStats = document.getElementById('btn-stats');
   const btnTheme = document.getElementById('btn-theme');
   const btnSettings = document.getElementById('btn-settings');
-  const btnCompact = document.getElementById('btn-compact');
-  const btnCompactExit = document.getElementById('btn-compact-exit');
+  const btnHideWindow = document.getElementById('btn-hide-window');
   const modeButtons = Array.from(document.querySelectorAll('.mode-btn'));
 
   const timerContainer = document.getElementById('timer-container');
@@ -90,7 +89,6 @@
   // Stato runtime del timer basato su timestamp
   let currentMode = 'focus';
   let isRunning = false;
-  let isCompactMode = false;
   let totalDurationMs = 25 * 60 * 1000;
   let remainingMs = totalDurationMs;
   let endTimestamp = null;
@@ -1438,20 +1436,6 @@
     await persistStore();
   }
 
-  function setCompactMode(enabled) {
-    isCompactMode = enabled;
-    htmlEl.setAttribute('data-compact', String(enabled));
-    btnCompact.setAttribute('aria-pressed', String(enabled));
-    btnCompact.setAttribute(
-      'aria-label',
-      enabled ? 'Esci da Mini-timer e primo piano' : 'Attiva Mini-timer sempre in primo piano'
-    );
-    btnCompact.title = enabled
-      ? 'Esci da Mini-timer e primo piano'
-      : 'Mini-timer (sempre in primo piano)';
-    window.pomodoroAPI.setCompactMode(enabled);
-  }
-
   /* ========================================================================
      Event listener e inizializzazione
      ======================================================================== */
@@ -1490,8 +1474,9 @@
 
     btnTheme.addEventListener('click', toggleTheme);
     btnSettings.addEventListener('click', openSettings);
-    btnCompact.addEventListener('click', () => setCompactMode(true));
-    btnCompactExit.addEventListener('click', () => setCompactMode(false));
+    btnHideWindow.addEventListener('click', () => {
+      window.pomodoroAPI.closeWindow();
+    });
     btnCloseSettings.addEventListener('click', closeSettings);
     settingsOverlay.addEventListener('click', (event) => {
       if (event.target === settingsOverlay) {
@@ -1637,10 +1622,6 @@
         if (modalOpen) {
           closeSettings();
           closeStats();
-          return;
-        }
-        if (isCompactMode) {
-          setCompactMode(false);
           return;
         }
       }
