@@ -2,6 +2,10 @@
 
 Timer Pomodoro desktop minimalista realizzato con Electron.
 
+La modalità compatta si attiva con il pulsante Mini-timer nella barra superiore;
+mostra solo l'anello e il countdown. Usa il pulsante nell'angolo dell'anello o
+Esc per tornare alla finestra completa.
+
 ## Requisiti
 
 Su qualsiasi PC (macOS, Windows o Linux) su cui vuoi avviare l'applicazione servono:
