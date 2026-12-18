@@ -62,6 +62,8 @@ const DEFAULT_DATA = {
 let mainWindow = null;
 let tray = null;
 let isQuitting = false;
+let compactWindowBounds = null;
+let isCompactWindow = false;
 
 // Mantiene sempre aggiornato lo stato anche quando il Tray non esiste
 let trayState = {
@@ -470,6 +472,34 @@ if (!gotTheLock) {
 
     ipcMain.handle('store:load', async () => loadData());
     ipcMain.handle('store:save', async (_event, payload) => saveData(payload));
+
+    ipcMain.on('window:set-compact', (_event, enabled) => {
+      if (!mainWindow || mainWindow.isDestroyed() || typeof enabled !== 'boolean') return;
+      if (enabled === isCompactWindow) return;
+
+      if (enabled) {
+        compactWindowBounds = mainWindow.getBounds();
+        mainWindow.setResizable(true);
+        mainWindow.setMinimumSize(320, 350);
+        mainWindow.setMaximumSize(320, 350);
+        mainWindow.setBounds({
+          ...compactWindowBounds,
+          width: 320,
+          height: 350
+        });
+        mainWindow.setResizable(false);
+      } else {
+        mainWindow.setResizable(true);
+        mainWindow.setMinimumSize(380, 580);
+        mainWindow.setMaximumSize(520, 720);
+        if (compactWindowBounds) {
+          mainWindow.setBounds(compactWindowBounds);
+        }
+        compactWindowBounds = null;
+      }
+
+      isCompactWindow = enabled;
+    });
 
     ipcMain.on('window:set-title', (_event, title) => {
       if (mainWindow && !mainWindow.isDestroyed() && typeof title === 'string') {
