@@ -180,7 +180,7 @@
     <footer class="footer">
       <div class="daily-counter">
         <span>Focus oggi:</span>
-        <strong id="today-focus">00:00</strong>
+        <strong id="today-focus">00:00 h</strong>
       </div>
       <div class="shortcut-hint">
         <kbd>Spazio</kbd> avvia / pausa
@@ -188,13 +188,13 @@
     </footer>
   </div>
 
-  <!-- Pagina Statistiche settimanali (ultimi 7 giorni) -->
+  <!-- Statistiche settimanali e andamento mensile -->
   <section id="stats-overlay" class="modal-overlay" aria-hidden="true">
     <div class="modal-panel stats-panel" role="dialog" aria-modal="true" aria-labelledby="stats-title">
       <header class="modal-header">
         <div class="modal-header-title">
-          <h2 id="stats-title">Statistiche settimanali</h2>
-          <span class="modal-subtitle">Ultimi 7 giorni (ore : minuti)</span>
+          <h2 id="stats-title">Statistiche focus</h2>
+          <span id="stats-period-label" class="modal-subtitle"></span>
         </div>
         <button id="btn-close-stats" class="icon-btn" type="button" aria-label="Chiudi statistiche">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -205,14 +205,33 @@
       </header>
 
       <div class="modal-body stats-body">
+        <section class="stats-goal-card" aria-labelledby="stats-goal-title">
+          <div class="stats-section-header">
+            <h3 id="stats-goal-title">Obiettivo di oggi</h3>
+            <strong id="stats-goal-value" class="goal-target">02:00 h</strong>
+          </div>
+          <div
+            id="daily-goal-progress"
+            class="goal-progress"
+            role="progressbar"
+            aria-label="Progresso dell'obiettivo giornaliero"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            aria-valuenow="0"
+          >
+            <div id="daily-goal-progress-fill" class="goal-progress-fill"></div>
+          </div>
+          <p id="daily-goal-progress-text" class="goal-progress-text">00:00 h / 02:00 h</p>
+        </section>
+
         <div class="stats-summary">
           <div class="stat-card">
             <span class="stat-label">Totale 7 giorni</span>
-            <strong id="stats-week-total" class="stat-value">00:00</strong>
+            <strong id="stats-week-total" class="stat-value">00:00 h</strong>
           </div>
           <div class="stat-card">
             <span class="stat-label">Media giornaliera</span>
-            <strong id="stats-week-avg" class="stat-value">00:00</strong>
+            <strong id="stats-week-avg" class="stat-value">00:00 h</strong>
           </div>
           <div class="stat-card">
             <span class="stat-label">Streak</span>
@@ -225,7 +244,20 @@
         </div>
 
         <div class="chart-card">
-          <div id="weekly-chart" class="weekly-chart" aria-label="Grafico ore e minuti di concentrazione negli ultimi 7 giorni"></div>
+          <div class="stats-section-header">
+            <h3>Ultimi 30 giorni</h3>
+            <span id="stats-month-label" class="chart-period-label"></span>
+          </div>
+          <div id="monthly-chart" class="monthly-chart" role="group" aria-label="Tempo di Focus giornaliero negli ultimi 30 giorni, raggruppato per settimana"></div>
+        </div>
+
+        <section class="chart-card preset-comparison-card" aria-labelledby="preset-comparison-title">
+          <div class="stats-section-header">
+            <h3 id="preset-comparison-title">Confronto tra preset</h3>
+            <span class="chart-period-label">Questo mese</span>
+          </div>
+          <p class="preset-history-note">Tempo e sessioni per preset vengono conteggiati da questo aggiornamento; lo storico precedente non distingue i preset.</p>
+          <div id="preset-comparison" class="preset-comparison"></div>
         </div>
       </div>
     </div>
@@ -266,6 +298,14 @@
           <label class="field-inline">
             <span>Sessioni Focus prima della pausa lunga</span>
             <input id="input-sessions" type="number" min="1" max="12" step="1" />
+          </label>
+        </div>
+
+        <div class="settings-group">
+          <h3>Obiettivi</h3>
+          <label class="field-inline" for="input-daily-goal">
+            <span>Obiettivo Focus giornaliero (minuti)</span>
+            <input id="input-daily-goal" type="number" min="1" max="1440" step="1" />
           </label>
         </div>
 

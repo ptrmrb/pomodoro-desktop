@@ -83,6 +83,32 @@ html[data-mode="longBreak"] {
   box-sizing: border-box;
 }
 
+* {
+  scrollbar-color: var(--text-muted) transparent;
+  scrollbar-width: thin;
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-track,
+*::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: var(--text-muted);
+  background-clip: padding-box;
+  border: 2px solid transparent;
+  border-radius: var(--radius-pill);
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background-color: var(--text-secondary);
+}
+
 html,
 body {
   height: 100%;
@@ -383,19 +409,6 @@ html[data-theme="light"] .start-glow {
     opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1),
     transform 0.26s cubic-bezier(0.22, 1, 0.36, 1),
     visibility 0s linear 0s;
-}
-
-.preset-menu::-webkit-scrollbar {
-  width: 5px;
-}
-
-.preset-menu::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.preset-menu::-webkit-scrollbar-thumb {
-  background-color: var(--border);
-  border-radius: var(--radius-pill);
 }
 
 .preset-option {
@@ -1023,10 +1036,60 @@ html[data-theme="light"] .ring-glow-stop-inner {
 }
 
 /* ==========================================================================
-   Pagina Statistiche settimanali (grafico a linee verticali)
+   Riepilogo e grafici statistici
    ========================================================================== */
 .stats-body {
   gap: 16px;
+}
+
+.stats-goal-card,
+.chart-card {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 14px;
+}
+
+.stats-section-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.stats-section-header h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.goal-target {
+  color: var(--accent);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.goal-progress {
+  height: 8px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background-color: var(--ring-track);
+}
+
+.goal-progress-fill {
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background-color: var(--accent);
+  transition: width 0.35s ease;
+}
+
+.goal-progress-text {
+  margin: 8px 0 0;
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
 }
 
 .stats-summary {
@@ -1059,102 +1122,140 @@ html[data-theme="light"] .ring-glow-stop-inner {
   line-height: 1.2;
 }
 
-.chart-card {
-  background-color: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  padding: 18px 10px 14px;
+.chart-period-label {
+  color: var(--text-muted);
+  font-size: 11px;
+  text-transform: capitalize;
 }
 
-.weekly-chart {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 4px;
-  align-items: end;
+#stats-month-label {
+  text-transform: none;
 }
 
-.chart-col {
+.monthly-chart {
+  display: flex;
+  align-items: stretch;
+  gap: 18px;
+  min-height: 124px;
+  overflow-x: auto;
+  padding: 2px 2px 6px;
+}
+
+.month-week {
+  flex: 0 0 116px;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 8px;
 }
 
-.chart-value {
-  font-size: 10.5px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
+.month-week-bars {
+  height: 96px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 6px;
+}
+
+.month-week-label {
   color: var(--text-secondary);
-  line-height: 1;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
-.chart-col.is-zero .chart-value {
-  color: var(--text-muted);
-  opacity: 0.65;
+.month-day {
+  flex: 0 0 10px;
 }
 
-.chart-col.is-today .chart-value {
-  color: var(--accent);
-  font-weight: 600;
-}
-
-.chart-track {
-  position: relative;
-  width: 8px;
-  height: 170px;
-  border-radius: var(--radius-pill);
-  background-color: var(--ring-track);
+.month-day-track {
+  width: 10px;
+  height: 96px;
   display: flex;
   align-items: flex-end;
   overflow: hidden;
-}
-
-.chart-bar {
-  width: 100%;
-  height: 0%;
   border-radius: var(--radius-pill);
-  background-color: var(--text-secondary);
-  opacity: 0.55;
-  transition: height 0.4s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.3s ease;
+  background-color: var(--ring-track);
 }
 
-.chart-col.has-data .chart-bar {
+.month-day-bar {
+  width: 100%;
+  min-height: 0;
+  border-radius: inherit;
   background-color: var(--accent);
-  opacity: 0.65;
+  opacity: 0.68;
+  transition: height 0.35s ease;
 }
 
-.chart-col.is-today.has-data .chart-bar {
-  background-color: var(--accent);
+.month-day.is-today .month-day-track {
+  outline: 1px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.month-day.is-today .month-day-bar {
   opacity: 1;
 }
 
-.chart-labels {
+.preset-comparison-card {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 2px;
 }
 
-.chart-day {
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--text-secondary);
-}
-
-.chart-date {
-  font-size: 10px;
-  font-variant-numeric: tabular-nums;
+.preset-history-note {
+  margin: -4px 0 12px;
   color: var(--text-muted);
+  font-size: 10.5px;
+  line-height: 1.4;
 }
 
-.chart-col.is-today .chart-day {
+.preset-comparison {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.preset-comparison-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.preset-comparison-details {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.preset-comparison-name {
+  min-width: 0;
+  overflow: hidden;
   color: var(--text-primary);
-  font-weight: 600;
+  font-size: 11.5px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.chart-col.is-today .chart-date {
-  color: var(--accent);
-  font-weight: 600;
+.preset-comparison-metrics {
+  flex-shrink: 0;
+  color: var(--text-secondary);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.preset-comparison-track {
+  height: 5px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background-color: var(--ring-track);
+}
+
+.preset-comparison-bar {
+  height: 100%;
+  border-radius: inherit;
+  background-color: var(--accent);
+  transition: width 0.35s ease;
 }
 
 /* ==========================================================================
