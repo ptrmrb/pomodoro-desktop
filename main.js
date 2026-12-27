@@ -22,6 +22,7 @@ const DEFAULT_DATA = {
       longBreak: 15
     },
     sessionsBeforeLongBreak: 4,
+    dailyGoalMinutes: 120,
     autoStart: true,
     soundEnabled: true,
     soundType: 'chime',
@@ -56,7 +57,9 @@ const DEFAULT_DATA = {
   ],
   activePresetId: 'classic',
   // Mappa "YYYY-MM-DD" -> secondi totali di concentrazione
-  history: {}
+  history: {},
+  // Mappa "YYYY-MM-DD" -> tempo e sessioni completate per preset
+  presetHistory: {}
 };
 
 let mainWindow = null;
@@ -104,6 +107,12 @@ function sanitizeData(raw) {
       1,
       12,
       DEFAULT_DATA.settings.sessionsBeforeLongBreak
+    ),
+    dailyGoalMinutes: clampInt(
+      rawSettings.dailyGoalMinutes,
+      1,
+      1440,
+      DEFAULT_DATA.settings.dailyGoalMinutes
     ),
     autoStart: typeof rawSettings.autoStart === 'boolean'
       ? rawSettings.autoStart
@@ -174,11 +183,46 @@ function sanitizeData(raw) {
     }
   }
 
+  const rawPresetHistory = source.presetHistory && typeof source.presetHistory === 'object'
+    ? source.presetHistory
+    : {};
+  const presetHistory = {};
+  Object.keys(rawPresetHistory)
+    .filter((key) => datePattern.test(key))
+    .sort()
+    .slice(-90)
+    .forEach((date) => {
+      const dailyPresets = rawPresetHistory[date];
+      if (!dailyPresets || typeof dailyPresets !== 'object') return;
+
+      const cleanDailyPresets = {};
+      Object.entries(dailyPresets).forEach(([id, record]) => {
+        if (!record || typeof record !== 'object') return;
+
+        const focusSeconds = clampInt(record.focusSeconds, 0, 86400, 0);
+        const completedSessions = clampInt(record.completedSessions, 0, 999, 0);
+        if (focusSeconds === 0 && completedSessions === 0) return;
+
+        cleanDailyPresets[id.slice(0, 64)] = {
+          name: typeof record.name === 'string'
+            ? record.name.trim().slice(0, 40) || 'Preset'
+            : 'Preset',
+          focusSeconds,
+          completedSessions
+        };
+      });
+
+      if (Object.keys(cleanDailyPresets).length > 0) {
+        presetHistory[date] = cleanDailyPresets;
+      }
+    });
+
   return {
     settings,
     presets,
     activePresetId,
-    history
+    history,
+    presetHistory
   };
 }
 
@@ -271,6 +315,17 @@ async function setDockVisibility(visible) {
   } else {
     app.dock.hide();
   }
+}
+
+function setDockIcon() {
+  if (process.platform !== 'darwin' || !app.dock) return;
+  const iconPath = path.join(__dirname, 'icon.png');
+  const icon = nativeImage.createFromPath(iconPath);
+  if (icon.isEmpty()) {
+    console.error(`Unable to load application icon: ${iconPath}`);
+    return;
+  }
+  app.dock.setIcon(icon);
 }
 
 /* ============================================================================
@@ -467,6 +522,7 @@ if (!gotTheLock) {
   });
 
   app.whenReady().then(() => {
+    setDockIcon();
     createApplicationMenu();
 
     ipcMain.handle('store:load', async () => loadData());

@@ -63,7 +63,14 @@
   const statsWeekAvgEl = document.getElementById('stats-week-avg');
   const statsStreakEl = document.getElementById('stats-streak');
   const statsBestDayEl = document.getElementById('stats-best-day');
-  const weeklyChartEl = document.getElementById('weekly-chart');
+  const statsPeriodLabelEl = document.getElementById('stats-period-label');
+  const statsGoalValueEl = document.getElementById('stats-goal-value');
+  const dailyGoalProgressEl = document.getElementById('daily-goal-progress');
+  const dailyGoalProgressFillEl = document.getElementById('daily-goal-progress-fill');
+  const dailyGoalProgressTextEl = document.getElementById('daily-goal-progress-text');
+  const statsMonthLabelEl = document.getElementById('stats-month-label');
+  const monthlyChartEl = document.getElementById('monthly-chart');
+  const presetComparisonEl = document.getElementById('preset-comparison');
 
   const settingsOverlay = document.getElementById('settings-overlay');
   const btnCloseSettings = document.getElementById('btn-close-settings');
@@ -71,6 +78,7 @@
   const inputShort = document.getElementById('input-short');
   const inputLong = document.getElementById('input-long');
   const inputSessions = document.getElementById('input-sessions');
+  const inputDailyGoal = document.getElementById('input-daily-goal');
   const inputAutoStart = document.getElementById('input-autostart');
   const inputSound = document.getElementById('input-sound');
   const soundOptionsEl = document.getElementById('sound-options');
@@ -97,6 +105,7 @@
   // Tracciamento preciso dei secondi di concentrazione trascorsi
   let focusSegmentStart = null;
   let focusResidualMs = 0;
+  let focusSessionPreset = null;
   let lastRenderedFocusDate = '';
   let lastRenderedTodayMinutes = -1;
 
@@ -142,7 +151,7 @@
     const totalMinutes = Math.floor(Math.max(0, totalSeconds) / 60);
     const hours = Math.floor(totalMinutes / 60);
     const minutes = totalMinutes % 60;
-    return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+    return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')} h`;
   }
 
   function getModeDurationMs(mode) {
@@ -157,6 +166,30 @@
 
   async function persistStore() {
     store = await window.pomodoroAPI.saveData(store);
+  }
+
+  function getFocusPresetSnapshot() {
+    return {
+      id: store.activePresetId || 'custom',
+      name: getActivePresetLabel()
+    };
+  }
+
+  function ensurePresetHistoryRecord(date, preset) {
+    if (!store.presetHistory || typeof store.presetHistory !== 'object') {
+      store.presetHistory = {};
+    }
+    if (!store.presetHistory[date] || typeof store.presetHistory[date] !== 'object') {
+      store.presetHistory[date] = {};
+    }
+    if (!store.presetHistory[date][preset.id]) {
+      store.presetHistory[date][preset.id] = {
+        name: preset.name,
+        focusSeconds: 0,
+        completedSessions: 0
+      };
+    }
+    return store.presetHistory[date][preset.id];
   }
 
   function syncTrayState(formattedTime) {
@@ -193,7 +226,14 @@
     const today = getLocalDateKey();
     const prevSeconds = store.history[today] || 0;
     const nextSeconds = Math.min(86400, prevSeconds + wholeSeconds);
+    const addedSeconds = nextSeconds - prevSeconds;
     store.history[today] = nextSeconds;
+
+    if (addedSeconds > 0) {
+      const preset = focusSessionPreset || getFocusPresetSnapshot();
+      const record = ensurePresetHistoryRecord(today, preset);
+      record.focusSeconds = Math.min(86400, record.focusSeconds + addedSeconds);
+    }
 
     const prevMinutes = Math.floor(prevSeconds / 60);
     const nextMinutes = Math.floor(nextSeconds / 60);
@@ -201,7 +241,7 @@
     if (nextMinutes !== prevMinutes || today !== lastRenderedFocusDate) {
       renderDailyFocusTime();
       if (!document.hidden && statsOverlay.classList.contains('is-open')) {
-        renderWeeklyStats();
+        renderStats();
       }
       persistStore();
     } else if (forcePersist) {
@@ -484,6 +524,238 @@
     return days;
   }
 
+  function buildLast30DaysData() {
+    const today = new Date();
+    today.setHours(12, 0, 0, 0);
+    const todayKey = formatDateKey(today);
+    const days = [];
+
+    for (let offset = 29; offset >= 0; offset -= 1) {
+      const date = new Date(today);
+      date.setDate(today.getDate() - offset);
+      const key = formatDateKey(date);
+      days.push({
+        key,
+        date,
+        seconds: (store.history && store.history[key]) || 0,
+        isToday: key === todayKey
+      });
+    }
+
+    return days;
+  }
+
+  function formatDateRange(start, end) {
+    const weekday = (date) => new Intl.DateTimeFormat('it-IT', { weekday: 'short' }).format(date);
+    const month = (date) => new Intl.DateTimeFormat('it-IT', { month: 'short' }).format(date);
+    const year = (date) => String(date.getFullYear());
+    const day = (date) => String(date.getDate()).padStart(2, '0');
+    const sameDate = formatDateKey(start) === formatDateKey(end);
+    const sameMonth = start.getMonth() === end.getMonth() &&
+      start.getFullYear() === end.getFullYear();
+    const sameYear = start.getFullYear() === end.getFullYear();
+
+    if (sameDate) {
+      return `${weekday(start)} ${day(start)} ${month(start)}${sameYear ? '' : ` ${year(start)}`}`;
+    }
+
+    let startLabel = `${weekday(start)} ${day(start)}`;
+    let endLabel = `${weekday(end)} ${day(end)}`;
+    if (!sameMonth) {
+      startLabel += ` ${month(start)}`;
+      endLabel += ` ${month(end)}`;
+    }
+    if (!sameYear) {
+      startLabel += ` ${year(start)}`;
+      endLabel += ` ${year(end)}`;
+    }
+
+    return `${startLabel} – ${endLabel}`;
+  }
+
+  function formatRollingDateRange(start, end) {
+    const shortDate = new Intl.DateTimeFormat('it-IT', { day: '2-digit', month: 'short' });
+    const endDate = new Intl.DateTimeFormat('it-IT', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric'
+    });
+    const startYear = start.getFullYear() === end.getFullYear()
+      ? ''
+      : ` ${start.getFullYear()}`;
+    return `${shortDate.format(start)}${startYear} – ${endDate.format(end)}`;
+  }
+
+  function groupDaysByWeek(days) {
+    const weeks = [];
+    days.forEach((day) => {
+      const mondayOffset = (day.date.getDay() + 6) % 7;
+      const weekStart = new Date(day.date);
+      weekStart.setDate(day.date.getDate() - mondayOffset);
+      const weekKey = formatDateKey(weekStart);
+      let week = weeks[weeks.length - 1];
+      if (!week || week.key !== weekKey) {
+        week = { key: weekKey, days: [] };
+        weeks.push(week);
+      }
+      week.days.push(day);
+    });
+    return weeks;
+  }
+
+  function buildCurrentMonthPresetData() {
+    const currentMonth = getLocalDateKey().slice(0, 7);
+    const presets = new Map();
+
+    store.presets.forEach((preset) => {
+      presets.set(preset.id, {
+        id: preset.id,
+        name: preset.name,
+        focusSeconds: 0,
+        completedSessions: 0
+      });
+    });
+
+    Object.entries(store.presetHistory || {}).forEach(([date, dailyPresets]) => {
+      if (!date.startsWith(`${currentMonth}-`) || !dailyPresets) return;
+
+      Object.entries(dailyPresets).forEach(([id, record]) => {
+        if (!presets.has(id)) {
+          presets.set(id, {
+            id,
+            name: record.name || 'Preset eliminato',
+            focusSeconds: 0,
+            completedSessions: 0
+          });
+        }
+        const total = presets.get(id);
+        total.focusSeconds += record.focusSeconds || 0;
+        total.completedSessions += record.completedSessions || 0;
+        if (record.name) {
+          total.name = record.name;
+        }
+      });
+    });
+
+    return Array.from(presets.values()).sort((a, b) =>
+      b.focusSeconds - a.focusSeconds ||
+      b.completedSessions - a.completedSessions ||
+      a.name.localeCompare(b.name, 'it')
+    );
+  }
+
+  function renderDailyGoalProgress() {
+    const goalSeconds = store.settings.dailyGoalMinutes * 60;
+    const todaySeconds = getTodayFocusSeconds();
+    const percentage = Math.min(100, Math.round((todaySeconds / goalSeconds) * 100));
+    const remainingSeconds = Math.max(0, goalSeconds - todaySeconds);
+
+    statsGoalValueEl.textContent = formatHoursMinutes(goalSeconds);
+    dailyGoalProgressEl.setAttribute('aria-valuenow', String(percentage));
+    dailyGoalProgressFillEl.style.width = `${percentage}%`;
+    dailyGoalProgressTextEl.textContent = todaySeconds >= goalSeconds
+      ? `Obiettivo raggiunto · ${formatHoursMinutes(todaySeconds)} / ${formatHoursMinutes(goalSeconds)}`
+      : `${formatHoursMinutes(todaySeconds)} / ${formatHoursMinutes(goalSeconds)} · restano ${formatHoursMinutes(remainingSeconds)}`;
+  }
+
+  function renderMonthlyChart() {
+    const days = buildLast30DaysData();
+    const maxSeconds = Math.max(...days.map((day) => day.seconds), 0);
+    const scaleMax = Math.max(maxSeconds, store.settings.dailyGoalMinutes * 60, 3600);
+    const weeks = groupDaysByWeek(days);
+
+    statsMonthLabelEl.textContent = formatRollingDateRange(
+      days[0].date,
+      days[days.length - 1].date
+    );
+    monthlyChartEl.innerHTML = '';
+    monthlyChartEl.style.removeProperty('grid-template-columns');
+
+    weeks.forEach((week) => {
+      const weekEl = document.createElement('div');
+      weekEl.className = 'month-week';
+
+      const barsEl = document.createElement('div');
+      barsEl.className = 'month-week-bars';
+
+      week.days.forEach((day) => {
+        const col = document.createElement('div');
+        col.className = 'month-day';
+        col.setAttribute('role', 'img');
+        if (day.isToday) col.classList.add('is-today');
+        if (day.seconds > 0) col.classList.add('has-data');
+        col.title = `${day.date.toLocaleDateString('it-IT', {
+          weekday: 'long',
+          day: 'numeric',
+          month: 'long',
+          year: 'numeric'
+        })}: ${formatHoursMinutes(day.seconds)}`;
+        col.setAttribute('aria-label', col.title);
+
+        const track = document.createElement('div');
+        track.className = 'month-day-track';
+
+        const bar = document.createElement('div');
+        bar.className = 'month-day-bar';
+        const heightPct = day.seconds > 0
+          ? Math.min(100, Math.max(4, (day.seconds / scaleMax) * 100))
+          : 0;
+        bar.style.height = `${heightPct.toFixed(1)}%`;
+        track.appendChild(bar);
+        col.appendChild(track);
+        barsEl.appendChild(col);
+      });
+
+      const weekLabel = document.createElement('span');
+      weekLabel.className = 'month-week-label';
+      weekLabel.textContent = formatDateRange(
+        week.days[0].date,
+        week.days[week.days.length - 1].date
+      );
+
+      weekEl.appendChild(barsEl);
+      weekEl.appendChild(weekLabel);
+      monthlyChartEl.appendChild(weekEl);
+    });
+  }
+
+  function renderPresetComparison() {
+    const presets = buildCurrentMonthPresetData();
+    const maxSeconds = Math.max(...presets.map((preset) => preset.focusSeconds), 3600);
+    presetComparisonEl.innerHTML = '';
+
+    presets.forEach((preset) => {
+      const row = document.createElement('div');
+      row.className = 'preset-comparison-row';
+
+      const details = document.createElement('div');
+      details.className = 'preset-comparison-details';
+
+      const name = document.createElement('strong');
+      name.className = 'preset-comparison-name';
+      name.textContent = preset.name;
+
+      const metrics = document.createElement('span');
+      metrics.className = 'preset-comparison-metrics';
+      const sessionLabel = preset.completedSessions === 1 ? 'sessione' : 'sessioni';
+      metrics.textContent = `${formatHoursMinutes(preset.focusSeconds)} Focus · ${preset.completedSessions} ${sessionLabel}`;
+
+      const track = document.createElement('div');
+      track.className = 'preset-comparison-track';
+
+      const bar = document.createElement('div');
+      bar.className = 'preset-comparison-bar';
+      bar.style.width = `${Math.min(100, (preset.focusSeconds / maxSeconds) * 100).toFixed(1)}%`;
+      track.appendChild(bar);
+
+      details.appendChild(name);
+      details.appendChild(metrics);
+      row.appendChild(details);
+      row.appendChild(track);
+      presetComparisonEl.appendChild(row);
+    });
+  }
+
   function hasFocusOnDate(date) {
     const seconds = (store.history && store.history[formatDateKey(date)]) || 0;
     return Math.floor(seconds / 60) > 0;
@@ -528,17 +800,18 @@
     return bestDay;
   }
 
-  function renderWeeklyStats() {
+  function renderStats() {
     const days = buildLast7DaysData();
     const totalSeconds = days.reduce((acc, item) => acc + item.seconds, 0);
     const avgSeconds = Math.round(totalSeconds / 7);
-    const maxSeconds = Math.max(...days.map((item) => item.seconds), 0);
     const streak = calculateStreak();
     const bestDay = findBestDay(days);
+    const monthName = new Intl.DateTimeFormat('it-IT', {
+      month: 'long',
+      year: 'numeric'
+    }).format(new Date());
 
-    // Scala verticale minima di 1 ora per evitare barre sproporzionate con pochi minuti
-    const scaleMax = Math.max(maxSeconds, 3600);
-
+    statsPeriodLabelEl.textContent = `Ultimi 7 giorni · ${monthName}`;
     statsWeekTotalEl.textContent = formatHoursMinutes(totalSeconds);
     statsWeekAvgEl.textContent = formatHoursMinutes(avgSeconds);
     statsStreakEl.textContent = streak === 1 ? '1 giorno' : `${streak} giorni`;
@@ -546,57 +819,9 @@
       ? `${bestDay.isToday ? 'Oggi' : bestDay.weekday} · ${formatHoursMinutes(bestDay.seconds)}`
       : '—';
 
-    weeklyChartEl.innerHTML = '';
-
-    days.forEach((day) => {
-      const col = document.createElement('div');
-      const minutes = Math.floor(day.seconds / 60);
-      const hasData = minutes > 0;
-
-      col.className = 'chart-col';
-      if (day.isToday) col.classList.add('is-today');
-      if (hasData) {
-        col.classList.add('has-data');
-      } else {
-        col.classList.add('is-zero');
-      }
-
-      const valueEl = document.createElement('span');
-      valueEl.className = 'chart-value';
-      valueEl.textContent = formatHoursMinutes(day.seconds);
-
-      const trackEl = document.createElement('div');
-      trackEl.className = 'chart-track';
-      trackEl.title = `${day.weekday} ${day.dayNum}: ${formatHoursMinutes(day.seconds)}`;
-
-      const barEl = document.createElement('div');
-      barEl.className = 'chart-bar';
-      const heightPct = hasData
-        ? Math.min(100, Math.max(5, (day.seconds / scaleMax) * 100))
-        : 0;
-      barEl.style.height = `${heightPct.toFixed(1)}%`;
-
-      trackEl.appendChild(barEl);
-
-      const labelsEl = document.createElement('div');
-      labelsEl.className = 'chart-labels';
-
-      const dayEl = document.createElement('span');
-      dayEl.className = 'chart-day';
-      dayEl.textContent = day.isToday ? 'Oggi' : day.weekday;
-
-      const dateEl = document.createElement('span');
-      dateEl.className = 'chart-date';
-      dateEl.textContent = String(day.dayNum);
-
-      labelsEl.appendChild(dayEl);
-      labelsEl.appendChild(dateEl);
-
-      col.appendChild(valueEl);
-      col.appendChild(trackEl);
-      col.appendChild(labelsEl);
-      weeklyChartEl.appendChild(col);
-    });
+    renderDailyGoalProgress();
+    renderMonthlyChart();
+    renderPresetComparison();
   }
 
   function renderModeUI() {
@@ -935,6 +1160,7 @@
     inputShort.value = String(store.settings.durations.shortBreak);
     inputLong.value = String(store.settings.durations.longBreak);
     inputSessions.value = String(store.settings.sessionsBeforeLongBreak);
+    inputDailyGoal.value = String(store.settings.dailyGoalMinutes);
     inputAutoStart.checked = store.settings.autoStart;
     inputSound.checked = store.settings.soundEnabled;
     if (inputSoundType) {
@@ -1130,7 +1356,7 @@
     syncRingAnimationState();
 
     if (statsOverlay.classList.contains('is-open')) {
-      renderWeeklyStats();
+      renderStats();
     }
     if (isRunning) {
       startAnimationLoop();
@@ -1151,6 +1377,9 @@
     isRunning = true;
     endTimestamp = now + remainingMs;
     if (currentMode === 'focus') {
+      if (!focusSessionPreset) {
+        focusSessionPreset = getFocusPresetSnapshot();
+      }
       focusSegmentStart = now;
     }
     renderToggleButton();
@@ -1195,6 +1424,7 @@
       const effectiveNow = endTimestamp !== null ? Math.min(Date.now(), endTimestamp) : Date.now();
       flushFocusTime(effectiveNow, true);
     }
+    focusSessionPreset = null;
     focusSegmentStart = null;
     focusResidualMs = 0;
 
@@ -1213,6 +1443,7 @@
       const effectiveNow = endTimestamp !== null ? Math.min(Date.now(), endTimestamp) : Date.now();
       flushFocusTime(effectiveNow, true);
     }
+    focusSessionPreset = null;
     focusSegmentStart = null;
     focusResidualMs = 0;
 
@@ -1233,6 +1464,10 @@
   }
 
   async function handleSessionComplete(wasSkipped) {
+    const completedPreset = currentMode === 'focus'
+      ? (focusSessionPreset || getFocusPresetSnapshot())
+      : null;
+
     if (wasSkipped && isRunning && currentMode === 'focus') {
       const effectiveNow = endTimestamp !== null ? Math.min(Date.now(), endTimestamp) : Date.now();
       flushFocusTime(effectiveNow, true);
@@ -1245,6 +1480,12 @@
     endTimestamp = null;
 
     const finishedMode = currentMode;
+    if (finishedMode === 'focus' && !wasSkipped && completedPreset) {
+      const record = ensurePresetHistoryRecord(getLocalDateKey(), completedPreset);
+      record.completedSessions = Math.min(999, record.completedSessions + 1);
+      await persistStore();
+    }
+    focusSessionPreset = null;
     let nextMode = 'focus';
 
     if (finishedMode === 'focus') {
@@ -1267,7 +1508,7 @@
     renderCycleDots();
     renderDailyFocusTime();
     if (!document.hidden && statsOverlay.classList.contains('is-open')) {
-      renderWeeklyStats();
+      renderStats();
     }
 
     if (!wasSkipped) {
@@ -1310,7 +1551,7 @@
       const effectiveNow = endTimestamp !== null ? Math.min(Date.now(), endTimestamp) : Date.now();
       flushFocusTime(effectiveNow, false);
     }
-    renderWeeklyStats();
+    renderStats();
     statsOverlay.classList.add('is-open');
     statsOverlay.setAttribute('aria-hidden', 'false');
   }
@@ -1364,6 +1605,19 @@
 
     if (!isRunning) {
       resetTimer();
+    }
+  }
+
+  async function handleDailyGoalChange() {
+    const parsed = parseInt(inputDailyGoal.value, 10);
+    const fallback = store.settings.dailyGoalMinutes;
+    store.settings.dailyGoalMinutes = Number.isNaN(parsed)
+      ? fallback
+      : Math.min(1440, Math.max(1, parsed));
+    inputDailyGoal.value = String(store.settings.dailyGoalMinutes);
+    await persistStore();
+    if (statsOverlay.classList.contains('is-open')) {
+      renderStats();
     }
   }
 
@@ -1541,6 +1795,7 @@
     [inputFocus, inputShort, inputLong, inputSessions].forEach((input) => {
       input.addEventListener('change', handleDurationOrCycleChange);
     });
+    inputDailyGoal.addEventListener('change', handleDailyGoalChange);
 
     inputAutoStart.addEventListener('change', async () => {
       store.settings.autoStart = inputAutoStart.checked;
@@ -1605,7 +1860,7 @@
       if (today !== lastRenderedFocusDate || todayMinutes !== lastRenderedTodayMinutes) {
         renderDailyFocusTime();
         if (!document.hidden && statsOverlay.classList.contains('is-open')) {
-          renderWeeklyStats();
+          renderStats();
         }
       }
     }, 30000);
@@ -1649,6 +1904,9 @@
     store = await window.pomodoroAPI.loadData();
     if (!store.history || typeof store.history !== 'object') {
       store.history = {};
+    }
+    if (!store.presetHistory || typeof store.presetHistory !== 'object') {
+      store.presetHistory = {};
     }
 
     applyTheme();
